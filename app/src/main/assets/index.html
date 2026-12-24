@@ -1,0 +1,1308 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rosary</title>
+<meta name="claude:search" content="A rosary counter with a fully clear interface: no card fills, only thin outlines and soft-glow text, so a photo background shows through completely, and a choice of colour theme, including a make-your-own option with two colour pickers, from sage and moss green through olive to yellow olive and olive gold, plus a plain or photo background. The prayers are written out in English or Latin for people who are learning them. Tap through the opening, the five mysteries and the closing, open the words of the prayer you are on in English or Latin, and read the whole prayer library in rosary order. Includes a prayer log and a seven-day view. Digital rosary, prayer guide, learn the rosary.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one narrow column. The bead ring is the focal point; the prayer log sits below it like a ledger. */
+:root {
+  --bg: #E8EEEB;
+  --surface: #F5F8F6;
+  --ink: #10302D;
+  --muted: #566D69;
+  --line: #C6D4CF;
+  --accent-fill: #C48A1E;
+  --accent-text: #8A5A00;
+  --on-accent: #1A1203;
+  --danger: #9B3A2E;
+  --scrim-boost: 0;
+  --card-a: 28%;
+  --font-ui: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1A19; --surface: #132624; --ink: #E3EEEA; --muted: #93AAA4; --line: #28443F;
+    --accent-fill: #E0AE52; --accent-text: #E0AE52; --on-accent: #1A1203; --danger: #E58B7C;
+    --scrim-boost: .3; --card-a: 36%;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1A19; --surface: #132624; --ink: #E3EEEA; --muted: #93AAA4; --line: #28443F;
+  --accent-fill: #E0AE52; --accent-text: #E0AE52; --on-accent: #1A1203; --danger: #E58B7C;
+  --scrim-boost: .3; --card-a: 36%;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-ui);
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap { max-width: 30rem; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-inline: 4px; }
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { margin: 2px 0 0; font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+.sync { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; padding-bottom: 6px; white-space: nowrap; }
+.sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.sync[data-s="saved"]::before { background: var(--accent-fill); }
+.sync[data-s="saving"]::before { background: var(--muted); }
+.sync:empty::before { display: none; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; min-width: 0; }
+
+/* Preset switch */
+.presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; }
+.presets button { min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 600; }
+.presets button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+
+/* Counter */
+.stage { display: grid; place-items: center; padding-block: 22px 14px; }
+.tap {
+  position: relative; width: min(72vw, 17rem); aspect-ratio: 1; max-width: 100%;
+  border-radius: 50%; border: 0; background: var(--bg); color: var(--ink);
+  display: grid; place-content: center; justify-items: center;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: transform .08s ease;
+}
+.tap:active { transform: scale(.985); }
+.tap svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.track { fill: none; stroke: var(--line); stroke-width: 7; }
+.prog { fill: none; stroke: var(--accent-fill); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .18s ease; }
+.count { font-size: clamp(4rem, 22vw, 5.5rem); font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.count.is-done { font-size: 2.6rem; letter-spacing: -.02em; }
+.of { margin-top: 8px; color: var(--muted); font-size: .9rem; font-weight: 500; }
+@keyframes pulse { from { box-shadow: 0 0 0 0 var(--accent-fill); } to { box-shadow: 0 0 0 18px transparent; } }
+.tap.flash { animation: pulse .6s ease-out; }
+
+.seg { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 6.4rem; }
+.seg-guide { margin: 8px 0 0; max-width: 28rem; font-size: .95rem; line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+.seg-step { margin: 8px 0 0; font-weight: 700; font-size: 1.05rem; color: var(--accent-text); }
+.seg-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.seg-sub { margin: 0; color: var(--muted); font-size: .95rem; }
+
+.pips { display: flex; gap: 6px; max-width: 16rem; margin: 10px auto 0; }
+.pip { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.pip.done { background: var(--ink); }
+.pip.now { background: var(--accent-fill); }
+
+.custom-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+.custom-row label { color: var(--muted); font-size: .9rem; font-weight: 500; }
+.sel { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 0 12px; max-width: 100%; }
+.num { width: 6rem; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 0 12px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.ghost { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-weight: 600; }
+.ghost:disabled { opacity: .4; cursor: default; }
+.ghost.armed { border-color: var(--danger); color: var(--danger); }
+
+/* Log */
+h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.01em; }
+.hint { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.note { display: block; width: 100%; min-height: 46px; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 0 14px; }
+.note::placeholder { color: var(--muted); }
+.primary { display: block; width: 100%; min-height: 50px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--accent-fill); color: var(--on-accent); font-weight: 700; font-size: 1rem; }
+.primary:active { filter: brightness(.95); }
+.status { min-height: 1.4em; margin: 8px 0 0; font-size: .9rem; color: var(--accent-text); font-weight: 600; text-align: center; }
+
+.entries { list-style: none; margin: 8px 0 0; padding: 0; }
+.entries li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.e-time { font-weight: 600; font-variant-numeric: tabular-nums; font-size: .95rem; }
+.e-main { min-width: 0; }
+.e-label { font-weight: 600; overflow-wrap: anywhere; }
+.e-meta { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.e-del { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.3rem; line-height: 1; }
+.empty { margin: 14px 0 0; padding: 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); text-align: center; font-size: .95rem; }
+
+.week-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.streak { color: var(--accent-text); font-weight: 700; font-size: .9rem; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.day { text-align: center; font-size: .78rem; color: var(--muted); }
+.day .n { height: 1.2em; font-variant-numeric: tabular-nums; font-weight: 600; }
+.day .bar-area { height: 56px; display: flex; align-items: flex-end; justify-content: center; }
+.day .bar { width: 100%; max-width: 26px; min-height: 4px; border-radius: 6px; background: var(--line); }
+.day.has .bar { background: var(--ink); }
+.day.today .bar { background: var(--accent-fill); }
+.day.today { color: var(--accent-text); font-weight: 700; }
+.day .d { margin-top: 6px; }
+
+.lang { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; }
+.lang button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 600; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.small { min-height: 40px; padding: 0 16px; margin-top: 10px; }
+.prayer-box { width: 100%; max-width: 30rem; margin-top: 12px; padding: 14px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; text-align: left; max-height: 16rem; overflow-y: auto; }
+.prayer-box .lang { margin-bottom: 4px; }
+.p-title { margin: 14px 0 4px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); font-weight: 700; }
+.p-text p { margin: 0 0 8px; font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+.lib-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+#library { margin-top: 14px; }
+details.prayer { border-top: 1px solid var(--line); }
+details.prayer summary { cursor: pointer; min-height: 48px; display: flex; flex-direction: column; justify-content: center; gap: 1px; list-style: none; font-weight: 600; padding: 6px 0; }
+details.prayer summary::-webkit-details-marker { display: none; }
+details.prayer summary::after { content: "+"; position: absolute; right: 0; }
+details.prayer { position: relative; }
+details.prayer[open] summary::after { content: "\2212"; }
+details.prayer summary { padding-right: 28px; }
+.when { color: var(--muted); font-size: .85rem; font-weight: 400; }
+details.prayer .p-text { padding: 2px 0 12px; }
+
+/* Colour themes. No data-color means the original teal. */
+:root[data-color="sage"]:not([data-theme="dark"]) { --bg: #E6EBE6; --surface: #F4F7F4; --ink: #26332B; --muted: #5E6E64; --line: #CBD5CC; --accent-fill: #8FAE97; --accent-text: #46664F; --on-accent: #12201A; }
+:root[data-color="moss"]:not([data-theme="dark"]) { --bg: #E3EADF; --surface: #F1F6EE; --ink: #1F3320; --muted: #53695A; --line: #C3D1BE; --accent-fill: #4F7A3A; --accent-text: #3A6027; --on-accent: #FFFFFF; }
+:root[data-color="olive"]:not([data-theme="dark"]) { --bg: #E9ECDD; --surface: #F5F7EC; --ink: #2B3318; --muted: #5F6848; --line: #CDD3B8; --accent-fill: #6B7A2A; --accent-text: #4F5C14; --on-accent: #FFFFFF; }
+:root[data-color="khaki"]:not([data-theme="dark"]) { --bg: #EAEAD6; --surface: #F6F6E7; --ink: #2F3016; --muted: #666840; --line: #D2D3AE; --accent-fill: #98A02E; --accent-text: #5F6414; --on-accent: #1B1D05; }
+:root[data-color="yellowolive"]:not([data-theme="dark"]) { --bg: #EFEDD2; --surface: #F9F8E6; --ink: #33300E; --muted: #6B6733; --line: #D8D4A4; --accent-fill: #A39F1B; --accent-text: #6B6600; --on-accent: #1D1C02; }
+:root[data-color="olivegold"]:not([data-theme="dark"]) { --bg: #EEE8D3; --surface: #F8F4E4; --ink: #35290F; --muted: #6E6240; --line: #D9CFAB; --accent-fill: #B08A1E; --accent-text: #7A5A00; --on-accent: #1F1602; }
+@media (prefers-color-scheme: dark) {
+  :root[data-color="sage"]:not([data-theme="light"]) { --bg: #131A16; --surface: #1C2620; --ink: #E3ECE6; --muted: #9DB0A4; --line: #31423A; --accent-fill: #A3C4AC; --accent-text: #B0CFB8; --on-accent: #10201A; }
+  :root[data-color="moss"]:not([data-theme="light"]) { --bg: #0F1A10; --surface: #172618; --ink: #E0EEDD; --muted: #9AB09A; --line: #2B4630; --accent-fill: #8FC274; --accent-text: #9FCE86; --on-accent: #0E1A08; }
+  :root[data-color="olive"]:not([data-theme="light"]) { --bg: #161A0C; --surface: #20260F; --ink: #E6EBD2; --muted: #A3AC86; --line: #3A4421; --accent-fill: #A9BC4A; --accent-text: #B9CB5E; --on-accent: #1A1F08; }
+  :root[data-color="khaki"]:not([data-theme="light"]) { --bg: #181A0A; --surface: #222510; --ink: #E9EBC8; --muted: #ABAF82; --line: #40441F; --accent-fill: #C0C84A; --accent-text: #CBD35C; --on-accent: #1B1D05; }
+  :root[data-color="yellowolive"]:not([data-theme="light"]) { --bg: #1B1A08; --surface: #26250E; --ink: #F0EDC0; --muted: #B2AE78; --line: #47451C; --accent-fill: #D2CC3A; --accent-text: #DCD653; --on-accent: #1D1C02; }
+  :root[data-color="olivegold"]:not([data-theme="light"]) { --bg: #1C1708; --surface: #272010; --ink: #F1E8C8; --muted: #B5A87C; --line: #4A3F1D; --accent-fill: #E0B84A; --accent-text: #E3BD55; --on-accent: #1F1602; }
+}
+:root[data-theme="dark"][data-color="sage"] { --bg: #131A16; --surface: #1C2620; --ink: #E3ECE6; --muted: #9DB0A4; --line: #31423A; --accent-fill: #A3C4AC; --accent-text: #B0CFB8; --on-accent: #10201A; }
+:root[data-theme="dark"][data-color="moss"] { --bg: #0F1A10; --surface: #172618; --ink: #E0EEDD; --muted: #9AB09A; --line: #2B4630; --accent-fill: #8FC274; --accent-text: #9FCE86; --on-accent: #0E1A08; }
+:root[data-theme="dark"][data-color="olive"] { --bg: #161A0C; --surface: #20260F; --ink: #E6EBD2; --muted: #A3AC86; --line: #3A4421; --accent-fill: #A9BC4A; --accent-text: #B9CB5E; --on-accent: #1A1F08; }
+:root[data-theme="dark"][data-color="khaki"] { --bg: #181A0A; --surface: #222510; --ink: #E9EBC8; --muted: #ABAF82; --line: #40441F; --accent-fill: #C0C84A; --accent-text: #CBD35C; --on-accent: #1B1D05; }
+:root[data-theme="dark"][data-color="yellowolive"] { --bg: #1B1A08; --surface: #26250E; --ink: #F0EDC0; --muted: #B2AE78; --line: #47451C; --accent-fill: #D2CC3A; --accent-text: #DCD653; --on-accent: #1D1C02; }
+:root[data-theme="dark"][data-color="olivegold"] { --bg: #1C1708; --surface: #272010; --ink: #F1E8C8; --muted: #B5A87C; --line: #4A3F1D; --accent-fill: #E0B84A; --accent-text: #E3BD55; --on-accent: #1F1602; }
+
+/* Make-your-own theme: JS fills --cl-* (light) and --cd-* (dark). */
+:root[data-color="custom"]:not([data-theme="dark"]) { --bg: var(--cl-bg); --surface: var(--cl-surface); --ink: var(--cl-ink); --muted: var(--cl-muted); --line: var(--cl-line); --accent-fill: var(--cl-accent-fill); --accent-text: var(--cl-accent-text); --on-accent: var(--cl-on-accent); }
+@media (prefers-color-scheme: dark) {
+  :root[data-color="custom"]:not([data-theme="light"]) { --bg: var(--cd-bg); --surface: var(--cd-surface); --ink: var(--cd-ink); --muted: var(--cd-muted); --line: var(--cd-line); --accent-fill: var(--cd-accent-fill); --accent-text: var(--cd-accent-text); --on-accent: var(--cd-on-accent); }
+}
+:root[data-theme="dark"][data-color="custom"] { --bg: var(--cd-bg); --surface: var(--cd-surface); --ink: var(--cd-ink); --muted: var(--cd-muted); --line: var(--cd-line); --accent-fill: var(--cd-accent-fill); --accent-text: var(--cd-accent-text); --on-accent: var(--cd-on-accent); }
+input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; }
+.custom-box { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
+.custom-box .bg-row { justify-content: space-between; }
+.col-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 8px; margin-top: 14px; }
+.col-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 13px; font-weight: 600; min-width: 0; text-align: center; }
+.col-opt[aria-pressed="true"] { border-color: var(--accent-fill); }
+.sw { width: 100%; height: 34px; border-radius: 8px; border: 1px solid rgba(0,0,0,.15); }
+.hint { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+.look-toggle { min-height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--ink); font-weight: 600; display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.look-panel { display: flex; flex-direction: column; gap: 20px; }
+
+/* Background image layers */
+#bgImg { position: fixed; inset: 0; z-index: -2; background-size: cover; background-position: center top; background-repeat: no-repeat; display: none; }
+#bgScrim { position: fixed; inset: 0; z-index: -1; background: var(--bg); opacity: 0; pointer-events: none; }
+body.has-bg #bgImg { display: block; }
+body.has-bg #bgScrim { opacity: min(1, calc(var(--scrim, .15) + var(--scrim-boost))); }
+body.has-bg { background: transparent; }
+body.has-bg .card { background: color-mix(in srgb, var(--surface) var(--card-a), transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+body.has-bg .tap { background: color-mix(in srgb, var(--bg) 30%, transparent); }
+body.has-bg .presets, body.has-bg .sel, body.has-bg .prayer-box, body.has-bg .bg-opt, body.has-bg .col-opt, body.has-bg .bg-btns button, body.has-bg .bg-file, body.has-bg .look-toggle { background: color-mix(in srgb, var(--bg) 35%, transparent); }
+body.has-bg h1, body.has-bg .eyebrow, body.has-bg .sync { text-shadow: 0 0 10px var(--bg), 0 0 3px var(--bg); }
+body.has-bg .eyebrow, body.has-bg .sync { color: var(--ink); }
+.hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.bg-link { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink); font-size: 13px; font-weight: 600; }
+.bg-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.bg-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 13px; font-weight: 600; min-width: 0; }
+.bg-opt[aria-pressed="true"] { border-color: var(--accent-fill); }
+.bg-thumb { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; background-color: var(--surface); background-size: cover; background-position: center top; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+.bg-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.bg-row label { font-size: .9rem; color: var(--muted); font-weight: 500; }
+.bg-row input[type="range"] { flex: 1; min-width: 8rem; accent-color: var(--accent-fill); }
+.bg-row output { min-width: 3ch; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bg-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.bg-btns button, .bg-file { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; }
+/* Clear UI: no fills, thin outlines, soft glow behind text. Overlay slider sets readability. */
+body .card, body.has-bg .card { background: transparent; border-color: color-mix(in srgb, var(--ink) 16%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; text-shadow: 0 0 10px var(--bg), 0 0 3px var(--bg); }
+body .tap, body.has-bg .tap,
+body .presets, body.has-bg .presets, body .sel, body.has-bg .sel, body .prayer-box, body.has-bg .prayer-box,
+body .bg-opt, body.has-bg .bg-opt, body .col-opt, body.has-bg .col-opt,
+body .bg-btns button, body.has-bg .bg-btns button, body .bg-file, body.has-bg .bg-file,
+body .look-toggle, body.has-bg .look-toggle, body .bg-link, body.has-bg .bg-link { background: transparent; }
+body .look-toggle, body.has-bg .look-toggle { -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 0 10px var(--bg), 0 0 3px var(--bg); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+
+<div id="bgImg" aria-hidden="true"></div>
+<div id="bgScrim" aria-hidden="true"></div>
+<main class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow" id="today"></p>
+      <h1>Rosary</h1>
+    </div>
+    <div class="hdr-right">
+      <span class="sync" id="sync" data-s="" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="beads-h">
+    <h2 class="sr-only" id="beads-h">Bead counter</h2>
+    <div class="presets" id="presets">
+      <button type="button" data-preset="rosary" aria-pressed="true">Rosary</button>
+      <button type="button" data-preset="custom" aria-pressed="false">Any count</button>
+    </div>
+
+    <div class="stage">
+      <button type="button" class="tap" id="tap" aria-label="Count one bead">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="92"></circle>
+          <circle class="prog" id="prog" cx="100" cy="100" r="92" stroke-dasharray="578.05" stroke-dashoffset="578.05"></circle>
+        </svg>
+        <span class="count" id="count">0</span>
+        <span class="of" id="of">of 10</span>
+      </button>
+    </div>
+
+    <div class="seg">
+      <p class="seg-title" id="segTitle"></p>
+      <p class="seg-sub" id="segSub"></p>
+      <p class="seg-guide" id="segGuide" hidden></p>
+      <p class="seg-step" id="segStep"></p>
+      <button type="button" class="ghost small" id="prayerBtn" aria-expanded="false" aria-controls="prayerBox" hidden>Show prayer</button>
+      <div class="prayer-box" id="prayerBox" hidden>
+        <div class="lang" role="group" aria-label="Prayer language">
+          <button type="button" data-lang="en" aria-pressed="true">English</button>
+          <button type="button" data-lang="la" aria-pressed="false">Latin</button>
+        </div>
+        <div id="prayerText"></div>
+      </div>
+    </div>
+    <div class="pips" id="pips" role="img"></div>
+
+    <div class="custom-row" id="mysteryRow">
+      <label for="mystery">Mysteries</label>
+      <select class="sel" id="mystery">
+        <option value="joyful">Joyful</option>
+        <option value="sorrowful">Sorrowful</option>
+        <option value="glorious">Glorious</option>
+        <option value="luminous">Luminous</option>
+        <option value="all">Joyful, Sorrowful &amp; Glorious</option>
+      </select>
+    </div>
+
+    <div class="custom-row" id="customRow" hidden>
+      <label for="target">Beads in a round</label>
+      <input class="num" id="target" type="number" inputmode="numeric" min="1" max="999" value="33">
+    </div>
+
+    <button type="button" class="primary" id="next" hidden></button>
+
+    <div class="actions">
+      <button type="button" class="ghost" id="undo">Back one bead</button>
+      <button type="button" class="ghost" id="reset">Start over</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="ghost" id="guide" aria-pressed="true">Guide on</button>
+      <button type="button" class="ghost" id="sound" aria-pressed="true">Sound on</button>
+      <button type="button" class="ghost" id="testfx">Test buzz</button>
+    </div>
+    <p class="status fx" id="fxStatus" role="status"></p>
+  </section>
+
+  <section class="card" aria-labelledby="lib-h">
+    <div class="lib-head">
+      <div>
+        <h2 id="lib-h">Prayer library</h2>
+        <p class="hint">The prayers in the order you pray them. Open one to read it.</p>
+      </div>
+      <div class="lang" role="group" aria-label="Prayer language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="la" aria-pressed="false">Latin</button>
+      </div>
+    </div>
+    <div id="library"></div>
+  </section>
+
+  <button type="button" class="look-toggle" id="logToggle" aria-expanded="false" aria-controls="logPanel"><span>Prayer log</span><span aria-hidden="true" id="logCaret">&#9662;</span></button>
+  <div class="look-panel" id="logPanel" hidden>
+  <section class="card" aria-labelledby="log-h">
+    <h2 id="log-h">Prayer log</h2>
+    <p class="hint">Log it when you pray. A finished round is added for you.</p>
+
+    <div class="chips" id="chips" role="group" aria-label="When you prayed"></div>
+    <input class="note" id="note" type="text" maxlength="80" placeholder="Note, for example who you prayed for" aria-label="Note">
+    <button type="button" class="primary" id="logBtn">Log prayer</button>
+    <p class="status" id="status" role="status"></p>
+
+    <ul class="entries" id="entries"></ul>
+    <p class="empty" id="empty" hidden>Nothing logged yet today. Tap Log prayer after you pray.</p>
+
+    <div class="week-head">
+      <h2>Last 7 days</h2>
+      <span class="streak" id="streak"></span>
+    </div>
+    <div class="week" id="week"></div>
+  </section>
+  </div>
+
+  <button type="button" class="look-toggle" id="lookToggle" aria-expanded="false" aria-controls="lookPanel"><span>Colours &amp; background</span><span aria-hidden="true" id="lookCaret">&#9662;</span></button>
+  <div class="look-panel" id="lookPanel" hidden>
+  <section class="card" id="colorCard" aria-labelledby="col-h">
+    <h2 id="col-h" style="margin:0;font-size:1.1rem">Colours</h2>
+    <p class="hint">Pick the main colour of the page.</p>
+    <div class="col-opts" id="colorOpts"></div>
+    <div class="custom-box" id="customBox" hidden>
+      <div class="bg-row"><label for="customAccent">Main colour</label><input type="color" id="customAccent" value="#6B7A2A"></div>
+      <div class="bg-row"><label for="customTint">Page tint</label><input type="color" id="customTint" value="#E9ECDD"></div>
+      <p class="hint">Text colours adjust by themselves so they stay readable in light and dark mode.</p>
+    </div>
+  </section>
+
+  <section class="card" id="bgCard" aria-labelledby="bg-h">
+    <h2 id="bg-h" style="margin:0;font-size:1.1rem">Background</h2>
+    <div class="bg-opts" id="bgOpts">
+      <button type="button" class="bg-opt" data-bg="plain" aria-pressed="true"><span class="bg-thumb"></span>Plain</button>
+      <button type="button" class="bg-opt" data-bg="pearl" aria-pressed="false"><span class="bg-thumb" style="background-image:url('bg-pearl-rosary.jpg');background-position:center bottom"></span>Pearl rosary</button>
+      <button type="button" class="bg-opt" data-bg="custom" aria-pressed="false"><span class="bg-thumb" id="customThumb">+</span>Your photo</button>
+    </div>
+    <div class="bg-row">
+      <label for="scrim">Overlay</label>
+      <input type="range" id="scrim" min="0" max="90" step="5" value="15">
+      <output id="scrimOut" for="scrim">15%</output>
+    </div>
+    <div class="bg-btns">
+      <label class="bg-file" for="bgFile">Choose a photo</label>
+      <input type="file" id="bgFile" accept="image/*" class="sr-only">
+      <button type="button" id="bgRemove" hidden>Remove my photo</button>
+    </div>
+    <p class="status" id="bgStatus" aria-live="polite"></p>
+  </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var C = 2 * Math.PI * 92;
+  var LS_KEY = 'prayer-beads-v1';
+  var LABELS = ['Morning', 'Midday', 'Evening', 'Night', 'Other'];
+
+  var PRESETS = {
+    rosary: { label: 'Rosary' },
+    custom: { label: 'Beads' }
+  };
+  var PRESET_KEYS = ['rosary', 'custom'];
+
+  var MYSTERIES = {
+    joyful: { name: 'Joyful', items: ['The Annunciation', 'The Visitation', 'The Nativity', 'The Presentation', 'The Finding in the Temple'],
+      notes: [
+        'The angel Gabriel appears to the Virgin Mary and tells her she will be the mother of Jesus. Mary says yes: \u201CLet it be done to me according to your word.\u201D',
+        'Mary visits her cousin Elizabeth, who is expecting John the Baptist. Elizabeth greets Mary as the mother of her Lord.',
+        'Jesus is born in Bethlehem and laid in a manger. Shepherds come to see him.',
+        'Mary and Joseph bring the baby Jesus to the Temple in Jerusalem and offer him to God. Simeon blesses him.',
+        'After three days of searching, Mary and Joseph find the twelve-year-old Jesus in the Temple, listening to the teachers and asking them questions.'
+      ] },
+    sorrowful: { name: 'Sorrowful', items: ['The Agony in the Garden', 'The Scourging at the Pillar', 'The Crowning with Thorns', 'The Carrying of the Cross', 'The Crucifixion'],
+      notes: [
+        'On the night before he dies, Jesus prays in the Garden of Gethsemane and accepts the Father\u2019s will.',
+        'Jesus is arrested, and Roman soldiers whip him.',
+        'Soldiers mock Jesus as a king and press a crown of thorns onto his head.',
+        'Jesus carries his heavy cross through Jerusalem to Calvary, where he will be crucified.',
+        'Jesus is nailed to the cross and dies, with Mary standing at its foot.'
+      ] },
+    glorious: { name: 'Glorious', items: ['The Resurrection', 'The Ascension', 'The Descent of the Holy Spirit', 'The Assumption of Mary', 'The Coronation of Mary'],
+      notes: [
+        'On the third day Jesus rises from the dead. The tomb is found empty.',
+        'Forty days after Easter, Jesus returns to the Father in heaven and promises to stay with his followers always.',
+        'On Pentecost the Holy Spirit comes upon Mary and the apostles, and they begin to share the Gospel.',
+        'At the end of her earthly life, Mary is taken body and soul into heaven.',
+        'Mary is honored as Queen of Heaven, crowned in glory beside her Son.'
+      ] },
+    luminous: { name: 'Luminous', items: ['The Baptism of Jesus', 'The Wedding at Cana', 'The Proclamation of the Kingdom', 'The Transfiguration', 'The Institution of the Eucharist'] }
+  };
+  // Sunday to Saturday
+  var DAY_MYSTERY = ['glorious', 'joyful', 'sorrowful', 'glorious', 'luminous', 'sorrowful', 'joyful'];
+  var ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
+  function mysteryName(k) { return k === 'all' ? 'Joyful, Sorrowful & Glorious' : MYSTERIES[k].name; }
+  /* ---------- prayers (text supplied by the user) ---------- */
+  var PRAYERS = {
+    sign: { when: 'Start of the rosary',
+      en: { title: "Sign of the Cross", text: ["In the name of the Father, and of the Son, and of the Holy Spirit. Amen."] },
+      la: { title: "Signum Crucis", text: ["In nomine Patris, et Filii, et Spiritus Sancti. Amen."] } },
+    creed: { when: 'Opening, on the crucifix',
+      en: { title: "Apostles' Creed", text: ["I believe in God, the Father almighty, Creator of heaven and earth, and in Jesus Christ, his only Son, our Lord, who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried; he descended into hell; on the third day he rose again from the dead; he ascended into heaven, and is seated at the right hand of God the Father almighty; from there he will come to judge the living and the dead.", "I believe in the Holy Spirit, the holy catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen."] },
+      la: { title: "Symbolum Apostolorum", text: ["Credo in Deum Patrem omnipoténtem, Creatórem cæli et terræ, et in Iesum Christum, Fílium eius únicum, Dóminum nostrum, qui concéptus est de Spíritu Sancto, natus ex María Vírgine, passus sub Póntio Piláto, crucifíxus, mórtuus, et sepúltus; descéndit ad ínferos; tértia die resurréxit a mórtuis; ascéndit ad cælos, sedet ad déxteram Dei Patris omnipoténtis; inde ventúrus est iudicáre vivos et mórtuos. Credo in Spíritum Sanctum, sanctam Ecclésiam cathólicam, sanctórum communiónem, remissiónem peccatórum, carnis resurrectiónem, vitam ætérnam. Amen."] } },
+    our: { when: 'Opening, and at the start of each mystery',
+      en: { title: "Our Father", text: ["Our Father, who art in heaven, hallowed be thy name; thy kingdom come, thy will be done on earth as it is in heaven.", "Give us this day our daily bread, and forgive us our trespasses, as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen."] },
+      la: { title: "Pater Noster", text: ["Pater noster, qui es in cælis, sanctificétur nomen tuum. Advéniat regnum tuum, fiat volúntas tua, sicut in cælo, et in terra. Panem nostrum quotidiánum da nobis hódie, et dimítte nobis débita nostra sicut et nos dimíttimus debitóribus nostris. Et ne nos indúcas in tentatiónem, sed líbera nos a malo. Amen."] } },
+    hail: { when: 'Three in the opening, then ten in each mystery',
+      en: { title: "Hail Mary", text: ["Hail Mary, full of grace, the Lord is with thee. Blessed art thou among women, and blessed is the fruit of thy womb, Jesus.", "Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen."] },
+      la: { title: "Ave Maria", text: ["Ave María, grátia plena, Dóminus tecum; benedícta tu in muliéribus, et benedíctus fructus ventris tui, Iesus. Sancta María, Mater Dei, ora pro nobis peccatóribus, nunc, et in hora mortis nostræ. Amen."] } },
+    glory: { when: 'After the opening Hail Marys, and after each mystery',
+      en: { title: "Glory Be", text: ["Glory be to the Father, and to the Son, and to the Holy Spirit, as it was in the beginning, is now, and ever shall be, world without end. Amen."] },
+      la: { title: "Doxologia Minor", text: ["Glória Patri, et Fílio, et Spirítui Sancto. Sicut erat in princípio, et nunc, et semper, et in sæcula sæculórum. Amen."] } },
+    fatima: { when: 'After each Glory Be that ends a mystery',
+      en: { title: "Fatima Prayer (O My Jesus)", text: ["O my Jesus, forgive us our sins, save us from the fires of hell, lead all souls to heaven, especially those in most need of thy mercy."] },
+      la: { title: "Oratio Fatima", text: ["Dómine Jesu, dimitte nobis débita nostra, salva nos ab igne inferni; perduc in caelum omnes ánimas, praesertim eas, quae misericórdiae tuae máxime indigent."] } },
+    queen: { when: 'Closing, with the Verse and Response',
+      en: { title: "Hail, Holy Queen", text: ["Hail, holy Queen, Mother of mercy, our life, our sweetness and our hope. To thee do we cry, poor banished children of Eve. To thee do we send up our sighs, mourning and weeping in this valley of tears.", "Turn then, most gracious advocate, thine eyes of mercy toward us, and after this our exile show unto us the blessed fruit of thy womb, Jesus. O clement, O loving, O sweet Virgin Mary.", "V. Pray for us, O holy Mother of God.", "R. That we may be made worthy of the promises of Christ."] },
+      la: { title: "Salve Regina", text: ["Salve Regína, mater misericórdiæ; vita, dulcédo, et spes nostra, salve; ad te clamámus éxsules fílii Evæ, ad te suspirámus, geméntes et flentes in hac lacrimárum valle. Eia ergo, advocáta nostra, illos tuos misericórdes óculos ad nos convérte: et Iesum, benedíctum fructum ventris tui, nobis post hoc exsílium osténde. O clemens, o pia, o dulcis Virgo María.", "V. Ora pro nobis, Sancta Dei Genetrix.", "R. Ut digni efficiamur promissiónibus Christi."] } },
+    closing: { when: 'Closing',
+      en: { title: "Closing Prayer (Rosary Prayer)", text: ["Let us pray. O God, whose only begotten Son, by his life, death, and resurrection, has purchased for us the rewards of eternal life, grant, we beseech thee, that while meditating on these mysteries of the most holy Rosary of the Blessed Virgin Mary, we may imitate what they contain and obtain what they promise, through the same Christ our Lord. Amen."] },
+      la: { title: "Oremus", text: ["Déus, cújus Unigénitus per vítam, mortem, et resurrectiónem Súam nóbis salútis ætérnæ præmia comparávit: concéde, quæsumus: ut hæc mystéria sacratíssimo beátæ Maríæ Vírginis Rosário recoléntes, et imitémur quod cóntinent, et quod promíttunt, assequámur, per eúndem Chrístum Dóminum nóstrum. Amen."] } }
+  };
+  var PRAYER_ORDER = ['sign', 'creed', 'our', 'hail', 'glory', 'fatima', 'queen', 'closing'];
+
+  // Which prayers belong to the tap you are on
+  function prayersFor(seg, i) {
+    if (seg.kind === 'open') return [['sign', 'creed'], ['our'], ['hail'], ['hail'], ['hail'], ['glory']][i] || [];
+    if (seg.kind === 'decade') return i === 0 ? (seg.joined ? ['glory', 'fatima', 'our'] : ['our']) : ['hail'];
+    if (seg.kind === 'close') return ['glory', 'fatima', 'queen', 'closing'];
+    return [];
+  }
+  function prayerBlock(id, withTitle) {
+    var p = PRAYERS[id][state.lang];
+    var frag = document.createDocumentFragment();
+    if (withTitle) frag.appendChild(el('h3', 'p-title', p.title));
+    var wrap = el('div', 'p-text');
+    wrap.lang = state.lang === 'la' ? 'la' : 'en';
+    p.text.forEach(function (t) { wrap.appendChild(el('p', null, t)); });
+    frag.appendChild(wrap);
+    return frag;
+  }
+  function renderLibrary() {
+    var box = $('library');
+    if (!box) return;
+    var open = {};
+    box.querySelectorAll('details[open]').forEach(function (d) { open[d.dataset.id] = true; });
+    box.textContent = '';
+    PRAYER_ORDER.forEach(function (id) {
+      var d = el('details', 'prayer');
+      d.dataset.id = id;
+      if (open[id]) d.open = true;
+      var sum = el('summary');
+      sum.appendChild(el('span', null, PRAYERS[id][state.lang].title));
+      sum.appendChild(el('span', 'when', PRAYERS[id].when));
+      d.appendChild(sum);
+      var body = el('div');
+      var t = prayerBlock(id, false);
+      body.appendChild(t);
+      d.appendChild(body);
+      box.appendChild(d);
+    });
+  }
+
+  function stepText(seg, i) {
+    if (seg.kind === 'open') {
+      if (i === 0) return 'Sign of the Cross \u00B7 Apostles\u2019 Creed';
+      if (i === 1) return 'Our Father';
+      if (i <= 4) return 'Hail Mary \u00B7 ' + (i - 1) + ' of 3';
+      return 'Glory Be to the Father';
+    }
+    if (seg.kind === 'decade') {
+      // First tap announces the mystery and prays the Our Father (with Glory Be and Fatima Prayer
+      // joined on when a mystery follows another), then ten Hail Marys.
+      if (i === 0) return seg.lead;
+      return 'Hail Mary \u00B7 ' + i + ' of 10';
+    }
+    if (seg.kind === 'close') {
+      return 'Glory Be \u00B7 Fatima Prayer \u00B7 Hail Holy Queen \u00B7 Verse and Response \u00B7 Rosary Prayer';
+    }
+    return '';
+  }
+  // Taps in a round. The final tap (closing prayers) counts unless the set was left for another one.
+  function beadTotal(s, start, withClose) {
+    return s.slice(start || 0).filter(function (x) { return withClose || x.kind !== 'close'; }).reduce(function (a, x) { return a + x.n; }, 0);
+  }
+
+  // start: 1 when a set was begun straight after another (no opening prayers)
+  var NEXT_SET = { joyful: 'sorrowful', sorrowful: 'glorious', glorious: 'joyful', luminous: 'sorrowful' };
+  // closing: 1 when the closing prayers were chosen after a single set
+  function freshProg() { return { seg: 0, count: 0, done: false, autoId: null, start: 0, closing: 0 }; }
+  function freshState() {
+    return { preset: 'rosary', target: 33, sound: true, guide: true, lang: 'en', showPrayer: false, bg: 'plain', scrim: 15, color: 'olive', customAccent: '#6B7A2A', customTint: '#E9ECDD', mystery: DAY_MYSTERY[new Date().getDay()], p: { rosary: freshProg(), custom: freshProg() } };
+  }
+
+  var state = freshState();
+  var days = {};
+  var touched = false;
+  var stateLoaded = false;
+  var col = null;
+  var pending = 0;
+  var chain = Promise.resolve();
+  var stateTimer = null;
+  var selLabel = null;
+  var labelPicked = false;
+  var armTimer = null;
+  var statusTimer = null;
+
+  function segs() {
+    if (state.preset === 'custom') return [{ title: 'Your round', sub: '', n: state.target }];
+    var keys = state.mystery === 'all' ? ['joyful', 'sorrowful', 'glorious'] : [MYSTERIES[state.mystery] ? state.mystery : 'joyful'];
+    var out = [{ kind: 'open', title: 'Opening prayers', sub: 'Sign of the Cross, Creed, Our Father, three Hail Marys, Glory Be', n: 6 }];
+    keys.forEach(function (k, ki) {
+      var m = MYSTERIES[k];
+      m.items.forEach(function (name, i) {
+        // the first mystery after the opening follows its own Glory Be; every other one follows a decade
+        var joined = !(ki === 0 && i === 0 && state.p.rosary.start !== 1);
+        var lead = (joined ? 'Glory Be \u00B7 Fatima Prayer \u00B7 ' : '') + 'Start of mystery ' + (i + 1) + ' of 5 \u00B7 Reflection \u00B7 Our Father';
+        out.push({ kind: 'decade', title: name, sub: ORDINAL[i] + ' ' + m.name + ' Mystery', guide: m.notes ? m.notes[i] : '', lead: lead, joined: joined, n: 11 });
+      });
+    });
+    out.push({ kind: 'close', title: 'Closing prayers', sub: 'End of the rosary', n: 1 });
+    return out;
+  }
+  function cur() { return state.p[state.preset]; }
+  function key(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtTime(iso) {
+    try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function haptic(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  // Soft chime for milestones, for phones that block vibration from web pages
+  var actx = null;
+  function tone(freqs, dur, force) {
+    if (!state.sound && !force) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = actx || new AC();
+      if (actx.state === 'suspended') actx.resume();
+      var t0 = actx.currentTime;
+      freqs.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), st = t0 + i * 0.16;
+        o.type = 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.exponentialRampToValueAtTime(0.22, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(st); o.stop(st + dur + 0.05);
+      });
+    } catch (e) {}
+  }
+
+  var wl = null;
+  function wake() {
+    try {
+      if (!wl && navigator.wakeLock) {
+        navigator.wakeLock.request('screen').then(function (l) {
+          wl = l;
+          l.addEventListener('release', function () { wl = null; });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- sync ---------- */
+  var SYNC = { saved: 'Saved', saving: 'Saving\u2026', local: 'Saved on this device', slow: 'Can\u2019t reach saved data', offline: 'Offline' };
+  function setSync(s) {
+    var el = $('sync');
+    el.dataset.s = s;
+    el.textContent = SYNC[s] || '';
+  }
+
+  function localSave() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ days: days, state: state })); } catch (e) {}
+  }
+  function localLoad() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      var v = JSON.parse(raw);
+      if (v.days && typeof v.days === 'object') {
+        Object.keys(v.days).forEach(function (k) {
+          if (!Array.isArray(v.days[k])) return;
+          var have = {};
+          (days[k] || []).forEach(function (e) { have[e.id] = 1; });
+          days[k] = (days[k] || []).concat(v.days[k].filter(function (e) { return !have[e.id]; }));
+        });
+      }
+      if (!touched && v.state) applyState(v.state);
+    } catch (e) {}
+  }
+
+  function enqueue(fn) {
+    pending++;
+    setSync('saving');
+    var ok = true;
+    chain = chain.then(fn).catch(function () { ok = false; }).then(function () {
+      pending--;
+      if (!pending) setSync(ok ? 'saved' : 'local');
+    });
+  }
+  function saveDay(k) {
+    localSave();
+    if (!col) { setSync('local'); return; }
+    enqueue(function () { return col.doc('d' + k).set({ date: k, entries: days[k] || [] }); });
+  }
+  function flushState() {
+    if (!stateTimer) return;
+    clearTimeout(stateTimer);
+    stateTimer = null;
+    if (!col) return;
+    enqueue(function () { return col.doc('state').set({ preset: state.preset, target: state.target, mystery: state.mystery, sound: state.sound, guide: state.guide, lang: state.lang, showPrayer: state.showPrayer, bg: state.bg, scrim: state.scrim, color: state.color, customAccent: state.customAccent, customTint: state.customTint, p: state.p }); });
+  }
+  function saveState() {
+    localSave();
+    if (!col) { setSync('local'); return; }
+    clearTimeout(stateTimer);
+    stateTimer = setTimeout(flushState, 500);
+  }
+
+  function num(v, lo, hi, d) { v = Number(v); return isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d; }
+  function applyState(st) {
+    var s = freshState();
+    if (st.preset && PRESETS[st.preset]) s.preset = st.preset;
+    if (st.mystery && (st.mystery === 'all' || MYSTERIES[st.mystery])) s.mystery = st.mystery;
+    s.target = num(st.target, 1, 999, 33);
+    s.sound = st.sound !== false;
+    s.guide = st.guide !== false;
+    s.lang = st.lang === 'la' ? 'la' : 'en';
+    s.showPrayer = !!st.showPrayer;
+    s.bg = (st.bg === 'custom' || st.bg === 'pearl') ? st.bg : 'plain';
+    if (s.bg === 'custom' && !readCustom()) s.bg = 'plain';
+    s.scrim = num(st.scrim, 0, 90, 15);
+    s.color = THEME_IDS.indexOf(st.color) >= 0 ? st.color : 'olive';
+    s.customAccent = hexOr(st.customAccent, '#6B7A2A');
+    s.customTint = hexOr(st.customTint, '#E9ECDD');
+    PRESET_KEYS.forEach(function (k) {
+      var p = st.p && st.p[k];
+      if (!p) return;
+      s.p[k] = { seg: num(p.seg, 0, 20, 0), count: num(p.count, 0, 999, 0), done: !!p.done, autoId: typeof p.autoId === 'string' ? p.autoId : null, start: num(p.start, 0, 1, 0), closing: num(p.closing, 0, 1, 0) };
+    });
+    state = s;
+    PRESET_KEYS.forEach(function (k) {
+      var prev = state.preset;
+      state.preset = k;
+      var ss = segs(), p = state.p[k];
+      if (p.seg > ss.length - 1) { p.seg = 0; p.count = 0; }
+      if (!p.done && p.count >= ss[p.seg].n) p.count = 0;
+      state.preset = prev;
+    });
+    $('target').value = state.target;
+    $('mystery').value = state.mystery;
+    if (typeof renderLibrary === 'function') renderLibrary();
+    applyBackground();
+    applyColor();
+  }
+
+  /* ---------- log ---------- */
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function addEntry(e) {
+    var entry = { id: newId(), t: new Date().toISOString(), label: e.label };
+    if (e.note) entry.note = e.note;
+    if (e.beads) entry.beads = e.beads;
+    var k = key(new Date());
+    days[k] = (days[k] || []).concat(entry);
+    saveDay(k);
+    renderLog();
+    return entry.id;
+  }
+  function removeEntry(id) {
+    Object.keys(days).forEach(function (k) {
+      var list = days[k] || [];
+      if (list.some(function (e) { return e.id === id; })) {
+        days[k] = list.filter(function (e) { return e.id !== id; });
+        saveDay(k);
+      }
+    });
+    renderLog();
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function defaultLabel() {
+    var h = new Date().getHours();
+    if (h >= 4 && h < 10) return 'Morning';
+    if (h >= 10 && h < 15) return 'Midday';
+    if (h >= 15 && h < 19) return 'Evening';
+    return 'Night';
+  }
+
+  function renderChips() {
+    var box = $('chips');
+    box.textContent = '';
+    LABELS.forEach(function (name) {
+      var b = el('button', 'chip', name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', name === selLabel ? 'true' : 'false');
+      b.addEventListener('click', function () { selLabel = name; labelPicked = true; renderChips(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderLog() {
+    var now = new Date();
+    $('today').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+    var list = (days[key(now)] || []).slice().sort(function (a, b) { return a.t < b.t ? -1 : 1; });
+    var ul = $('entries');
+    ul.textContent = '';
+    list.forEach(function (e) {
+      var li = el('li');
+      li.appendChild(el('span', 'e-time', fmtTime(e.t)));
+      var main = el('div', 'e-main');
+      main.appendChild(el('div', 'e-label', e.label || 'Prayer'));
+      var meta = [];
+      if (e.beads) meta.push(e.beads + ' beads');
+      if (e.note) meta.push(e.note);
+      if (meta.length) main.appendChild(el('div', 'e-meta', meta.join(' \u00B7 ')));
+      li.appendChild(main);
+      var del = el('button', 'e-del', '\u00D7');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Remove ' + (e.label || 'prayer') + ' at ' + fmtTime(e.t));
+      del.addEventListener('click', function () { removeEntry(e.id); });
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+    $('empty').hidden = list.length > 0;
+
+    // last 7 days
+    var week = $('week');
+    week.textContent = '';
+    var counts = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(); d.setDate(d.getDate() - i);
+      counts.push({ d: d, n: (days[key(d)] || []).length });
+    }
+    var max = Math.max(3, Math.max.apply(null, counts.map(function (c) { return c.n; })));
+    counts.forEach(function (c, idx) {
+      var col_ = el('div', 'day' + (c.n ? ' has' : '') + (idx === 6 ? ' today' : ''));
+      col_.setAttribute('role', 'img');
+      col_.setAttribute('aria-label', c.d.toLocaleDateString(undefined, { weekday: 'long' }) + ': ' + c.n + (c.n === 1 ? ' prayer' : ' prayers'));
+      col_.appendChild(el('div', 'n', c.n ? String(c.n) : ''));
+      var area = el('div', 'bar-area');
+      var bar = el('div', 'bar');
+      if (c.n) bar.style.height = Math.round((c.n / max) * 100) + '%';
+      area.appendChild(bar);
+      col_.appendChild(area);
+      col_.appendChild(el('div', 'd', c.d.toLocaleDateString(undefined, { weekday: 'short' })));
+      week.appendChild(col_);
+    });
+
+    // streak
+    var streak = 0, probe = new Date();
+    if (!(days[key(probe)] || []).length) probe.setDate(probe.getDate() - 1);
+    while ((days[key(probe)] || []).length) { streak++; probe.setDate(probe.getDate() - 1); }
+    $('streak').textContent = streak > 1 ? streak + ' days in a row' : streak === 1 ? '1 day so far' : 'Start today';
+  }
+
+  /* ---------- beads ---------- */
+  function renderBeads() {
+    var s = segs(), c = cur();
+    var seg = s[Math.min(c.seg, s.length - 1)];
+    var total = beadTotal(s, c.start, true);
+    var rosary = state.preset === 'rosary';
+
+    var cnt = $('count');
+    cnt.textContent = c.done ? 'Done' : String(c.count);
+    cnt.classList.toggle('is-done', c.done);
+    $('of').textContent = c.done ? 'Tap to begin again' : 'of ' + seg.n;
+    var frac = c.done ? 1 : c.count / seg.n;
+    $('prog').style.strokeDashoffset = String(C * (1 - frac));
+    $('tap').setAttribute('aria-label', c.done ? 'Begin a new round' : 'Count one bead. ' + c.count + ' of ' + seg.n);
+
+    var title = $('segTitle'), sub = $('segSub'), step = $('segStep');
+    if (c.done) {
+      title.textContent = PRESETS[state.preset].label + ' complete';
+      sub.textContent = total + ' beads' + (state.preset === 'rosary' ? ' \u00B7 ' + mysteryName(state.mystery) + ' Mysteries' : '');
+      step.textContent = '';
+    } else {
+      title.textContent = seg.title;
+      sub.textContent = seg.sub || (state.preset === 'custom' ? total + ' beads' : '');
+      step.textContent = stepText(seg, c.count);
+    }
+
+    var pips = $('pips');
+    pips.textContent = '';
+    var ps = s.filter(function (x) { return x.kind !== 'close'; });
+    pips.hidden = ps.length < 2;
+    if (ps.length > 1) {
+      pips.setAttribute('aria-label', 'Section ' + (c.done ? ps.length : Math.min(c.seg + 1, ps.length)) + ' of ' + ps.length);
+      ps.forEach(function (_, i) {
+        var cls = 'pip' + (c.done || i < c.seg ? ' done' : i === c.seg ? ' now' : '');
+        pips.appendChild(el('span', cls));
+      });
+    }
+
+    document.querySelectorAll('#presets button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.preset === state.preset ? 'true' : 'false');
+    });
+    $('customRow').hidden = state.preset !== 'custom';
+    $('mysteryRow').hidden = state.preset !== 'rosary';
+    $('mystery').value = state.mystery;
+    var snd = $('sound');
+    snd.textContent = state.sound ? 'Sound on' : 'Sound off';
+    snd.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    var gd = $('guide');
+    gd.textContent = state.guide ? 'Guide on' : 'Guide off';
+    gd.setAttribute('aria-pressed', state.guide ? 'true' : 'false');
+    var gt = $('segGuide');
+    gt.textContent = state.guide && !c.done && seg.guide ? seg.guide : '';
+    gt.hidden = !gt.textContent;
+    var pids = rosary && !c.done ? prayersFor(seg, c.count) : [];
+    var pbtn = $('prayerBtn'), pbox = $('prayerBox');
+    pbtn.hidden = !pids.length;
+    pbtn.textContent = state.showPrayer ? 'Hide prayer' : 'Show prayer';
+    pbtn.setAttribute('aria-expanded', state.showPrayer ? 'true' : 'false');
+    pbox.hidden = !(pids.length && state.showPrayer);
+    if (!pbox.hidden) {
+      var ptxt = $('prayerText');
+      ptxt.textContent = '';
+      pids.forEach(function (id) { ptxt.appendChild(prayerBlock(id, true)); });
+    }
+    document.querySelectorAll('[data-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.lang === state.lang ? 'true' : 'false');
+    });
+    var st0 = c.start || 0;
+    $('undo').disabled = !c.done && c.seg === st0 && c.count === 0;
+    $('reset').disabled = !c.done && c.seg === 0 && c.count === 0 && st0 === 0;
+    var nx = $('next');
+    // On the last tap of a single set you can pray another set instead of the closing prayers
+    nx.hidden = !(rosary && state.mystery !== 'all' && !c.done && seg.kind === 'close');
+    nx.textContent = 'Pray ' + mysteryName(NEXT_SET[state.mystery] || 'joyful') + ' Mysteries next, skip the closing';
+  }
+
+  function flash() {
+    var t = $('tap');
+    t.classList.remove('flash');
+    void t.offsetWidth;
+    t.classList.add('flash');
+  }
+
+  function resetProgress() {
+    var c = state.p[state.preset];
+    c.seg = 0; c.count = 0; c.done = false; c.autoId = null; c.start = 0; c.closing = 0;
+  }
+
+  function tap() {
+    touched = true;
+    wake();
+    var c = cur(), s = segs();
+    if (c.done) { resetProgress(); haptic(10); renderBeads(); saveState(); return; }
+    var seg = s[c.seg];
+    var stepNow = stepText(seg, c.count);
+    c.count++;
+    // The tap that finishes the 10th Hail Mary of a decade (or every 10th bead in Any count): double pulse.
+    // Taps that include the Glory Be or start a mystery (advancing to Hail Mary 1) get a stronger pulse.
+    var tenth = state.preset === 'custom' ? c.count % 10 === 0 : (seg.kind === 'decade' && c.count === seg.n);
+    var mysteryLead = seg.kind === 'decade' && c.count === 1;
+    haptic(tenth ? [50, 70, 50] : ((/Glory Be/.test(stepNow) || mysteryLead) ? [90, 60, 90] : 8));
+    if (tenth) { flash(); tone([880, 880], 0.12); }
+    if (c.count >= seg.n) {
+      if (c.seg < s.length - 1) {
+        c.seg++; c.count = 0;
+        if (!tenth) { flash(); tone([523, 784], 0.5); }
+      } else {
+        c.done = true; flash(); haptic([80, 60, 80, 60, 180]); tone([523, 659, 784, 1047], 0.6);
+        if (!c.autoId) {
+          c.autoId = addEntry({
+            label: PRESETS[state.preset].label,
+            note: state.preset === 'rosary' ? mysteryName(state.mystery) + ' Mysteries' : '',
+            beads: beadTotal(s, c.start, true)
+          });
+        }
+      }
+    }
+    renderBeads();
+    saveState();
+  }
+
+  function undo() {
+    touched = true;
+    var c = cur(), s = segs();
+    if (c.done) {
+      c.done = false; c.seg = s.length - 1; c.count = s[c.seg].n - 1;
+      if (c.autoId) { removeEntry(c.autoId); c.autoId = null; }
+    } else if (c.count > 0) {
+      c.count--;
+    } else if (c.seg > (c.start || 0)) {
+      c.seg--; c.count = s[c.seg].n - 1;
+    }
+    renderBeads();
+    saveState();
+  }
+
+  function disarm() {
+    clearTimeout(armTimer);
+    var b = $('reset');
+    b.classList.remove('armed');
+    b.textContent = 'Start over';
+    b.dataset.armed = '';
+  }
+  function reset() {
+    var b = $('reset');
+    if (!b.dataset.armed) {
+      b.dataset.armed = '1';
+      b.classList.add('armed');
+      b.textContent = 'Tap again to clear';
+      armTimer = setTimeout(disarm, 3000);
+      return;
+    }
+    disarm();
+    touched = true;
+    resetProgress();
+    renderBeads();
+    saveState();
+  }
+
+  function say(msg) {
+    var s = $('status');
+    s.textContent = msg;
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function () { s.textContent = ''; }, 3500);
+  }
+
+  /* ---------- wiring ---------- */
+  $('tap').addEventListener('click', tap);
+  $('undo').addEventListener('click', undo);
+  $('reset').addEventListener('click', reset);
+  $('presets').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-preset]');
+    if (!b || b.dataset.preset === state.preset) return;
+    touched = true;
+    disarm();
+    state.preset = b.dataset.preset;
+    renderBeads();
+    saveState();
+  });
+  $('sound').addEventListener('click', function () {
+    touched = true;
+    state.sound = !state.sound;
+    renderBeads();
+    saveState();
+    if (state.sound) tone([880, 880], 0.12);
+  });
+  $('prayerBtn').addEventListener('click', function () {
+    touched = true;
+    state.showPrayer = !state.showPrayer;
+    renderBeads();
+    saveState();
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lang]');
+    if (!b) return;
+    touched = true;
+    state.lang = b.dataset.lang === 'la' ? 'la' : 'en';
+    renderBeads();
+    renderLibrary();
+    saveState();
+  });
+  $('guide').addEventListener('click', function () {
+    touched = true;
+    state.guide = !state.guide;
+    renderBeads();
+    saveState();
+  });
+  var fxTimer = null;
+  $('testfx').addEventListener('click', function () {
+    var ok = false;
+    try { ok = !!(navigator.vibrate && navigator.vibrate([50, 70, 50])); } catch (e) {}
+    tone([880, 880], 0.12, true);
+    flash();
+    var f = $('fxStatus');
+    f.textContent = ok
+      ? 'Buzz sent. If you felt nothing, this phone or app is blocking vibration, so keep Sound on.'
+      : 'This phone or app does not allow vibration from web pages. The chime and glow still work.';
+    clearTimeout(fxTimer);
+    fxTimer = setTimeout(function () { f.textContent = ''; }, 6000);
+  });
+  $('next').addEventListener('click', function () {
+    touched = true;
+    var rc = state.p.rosary, s = segs();
+    // log the set just prayed (without the closing tap), then go straight to the next set's first mystery:
+    // no opening prayers again, and its first tap carries the Glory Be and Fatima Prayer
+    addEntry({ label: PRESETS.rosary.label, note: mysteryName(state.mystery) + ' Mysteries', beads: beadTotal(s, rc.start, false) });
+    state.mystery = NEXT_SET[state.mystery] || 'joyful';
+    rc.seg = 1; rc.count = 0; rc.done = false; rc.autoId = null; rc.start = 1; rc.closing = 0;
+    haptic(10);
+    renderBeads();
+    saveState();
+  });
+  $('mystery').addEventListener('change', function () {
+    if (this.value !== 'all' && !MYSTERIES[this.value]) return;
+    touched = true;
+    state.mystery = this.value;
+    var rc = state.p.rosary;
+    if (rc.done || rc.closing || rc.seg > segs().length - 1) { rc.seg = 0; rc.count = 0; rc.done = false; rc.autoId = null; rc.start = 0; rc.closing = 0; }
+    renderBeads();
+    saveState();
+  });
+  $('target').addEventListener('change', function () {
+    var n = num(this.value, 1, 999, 33);
+    this.value = n;
+    if (n === state.target) return;
+    touched = true;
+    state.target = n;
+    var c = state.p.custom;
+    c.seg = 0; c.count = 0; c.done = false; c.autoId = null;
+    renderBeads();
+    saveState();
+  });
+  $('logBtn').addEventListener('click', function () {
+    var note = $('note').value.trim();
+    addEntry({ label: selLabel || defaultLabel(), note: note });
+    $('note').value = '';
+    say('Logged at ' + fmtTime(new Date().toISOString()));
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { flushState(); } else { renderLog(); if (!labelPicked) { selLabel = defaultLabel(); renderChips(); } wake(); }
+  });
+
+  /* ---------- storage ---------- */
+  function subscribe() {
+    var firstDefinitive = false;
+    var timer = setTimeout(function () { if (!firstDefinitive) setSync('slow'); }, 10000);
+    col.onSnapshot(function (snap) {
+      var nd = {}, st = null;
+      snap.docs.forEach(function (d) {
+        var v = d.data() || {};
+        if (d.id === 'state') st = v;
+        else if (v.date && Array.isArray(v.entries)) nd[v.date] = v.entries;
+      });
+      if (pending === 0) { days = nd; renderLog(); localSave(); }
+      if (!stateLoaded && st && !touched) { applyState(st); renderBeads(); }
+      if (!snap.metadata.fromCache) {
+        stateLoaded = true;
+        if (!firstDefinitive) { firstDefinitive = true; clearTimeout(timer); }
+        if (!pending) setSync('saved');
+      }
+    }, function () { clearTimeout(timer); setSync('offline'); });
+  }
+
+
+  /* ---------- prayer log panel (auto-hide) ---------- */
+  var logT = $('logToggle'), logP = $('logPanel');
+  function setLog(open) {
+    logP.hidden = !open;
+    logT.setAttribute('aria-expanded', String(open));
+    $('logCaret').style.transform = open ? 'rotate(180deg)' : '';
+  }
+  logT.addEventListener('click', function () {
+    setLog(logP.hidden);
+    if (!logP.hidden) logP.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('tap').addEventListener('click', function () { if (!logP.hidden) setLog(false); });
+
+  /* ---------- colours and background panel ---------- */
+  var lookT = $('lookToggle'), lookP = $('lookPanel');
+  function setLook(open) {
+    lookP.hidden = !open;
+    lookT.setAttribute('aria-expanded', String(open));
+    $('lookCaret').style.transform = open ? 'rotate(180deg)' : '';
+  }
+  lookT.addEventListener('click', function () {
+    setLook(lookP.hidden);
+    if (!lookP.hidden) lookP.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('tap').addEventListener('click', function () { if (!lookP.hidden) setLook(false); });
+
+  /* ---------- colour themes ---------- */
+  var THEMES = [
+    { id: 'olive', name: 'Olive green', bg: '#E9ECDD', a: '#6B7A2A' },
+    { id: 'sage', name: 'Sage green', bg: '#E6EBE6', a: '#8FAE97' },
+    { id: 'moss', name: 'Moss green', bg: '#E3EADF', a: '#4F7A3A' },
+    { id: 'khaki', name: 'Khaki olive', bg: '#EAEAD6', a: '#98A02E' },
+    { id: 'yellowolive', name: 'Yellow olive', bg: '#EFEDD2', a: '#A39F1B' },
+    { id: 'olivegold', name: 'Olive gold', bg: '#EEE8D3', a: '#B08A1E' },
+    { id: 'teal', name: 'Original teal', bg: '#E8EEEB', a: '#C48A1E' },
+    { id: 'custom', name: 'Make your own', bg: '#E9ECDD', a: '#6B7A2A' }
+  ];
+  var THEME_IDS = THEMES.map(function (t) { return t.id; });
+  function renderColors() {
+    var box = $('colorOpts');
+    if (!box.children.length) {
+      THEMES.forEach(function (t) {
+        var b = el('button', 'col-opt');
+        b.type = 'button';
+        b.setAttribute('data-color', t.id);
+        var sw = el('span', 'sw');
+        sw.style.background = 'linear-gradient(135deg, ' + t.bg + ' 50%, ' + t.a + ' 50%)';
+        b.appendChild(sw);
+        b.appendChild(document.createTextNode(t.name));
+        box.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(box.children, function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-color') === state.color));
+    });
+  }
+  function hexOr(v, d) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : d; }
+  function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function rgb2hex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join('').toUpperCase(); }
+  function mix(a, b, t) { var x = hex2rgb(a), y = hex2rgb(b); return rgb2hex([0, 1, 2].map(function (i) { return x[i] + (y[i] - x[i]) * t; })); }
+  function lum(h) { var c = hex2rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function cr(a, b) { var l1 = lum(a), l2 = lum(b); if (l1 < l2) { var t = l1; l1 = l2; l2 = t; } return (l1 + 0.05) / (l2 + 0.05); }
+  function ensure(fg, bg, min, toward) { var c = fg, i = 0; while (cr(c, bg) < min && i < 25) { c = mix(c, toward, 0.12); i++; } return c; }
+  function onColor(f) { return cr(f, '#FFFFFF') >= cr(f, '#111111') ? '#FFFFFF' : '#111111'; }
+  function customPalette() {
+    var a = state.customAccent, t = state.customTint;
+    var L = {}, D = {};
+    L.bg = t; L.surface = mix(t, '#FFFFFF', 0.55);
+    var lightBase = lum(L.surface) > 0.35;
+    if (lightBase) {
+      L.ink = ensure(mix(a, '#000000', 0.8), L.surface, 9, '#000000');
+      L.muted = ensure(mix(L.ink, L.bg, 0.38), L.surface, 4.5, L.ink);
+      L.line = mix(L.bg, L.ink, 0.16);
+      L.text = ensure(a, L.surface, 4.5, '#000000');
+    } else {
+      L.ink = ensure(mix(t, '#FFFFFF', 0.85), L.surface, 9, '#FFFFFF');
+      L.muted = ensure(mix(L.ink, L.bg, 0.35), L.surface, 4.5, L.ink);
+      L.line = mix(L.bg, '#FFFFFF', 0.16);
+      L.text = ensure(a, L.surface, 4.5, '#FFFFFF');
+    }
+    L.fill = a; L.on = onColor(a);
+    D.bg = mix(t, '#000000', 0.86); D.surface = mix(D.bg, '#FFFFFF', 0.07);
+    D.ink = ensure(mix(t, '#FFFFFF', 0.85), D.surface, 9, '#FFFFFF');
+    D.muted = ensure(mix(D.ink, D.bg, 0.35), D.surface, 4.5, D.ink);
+    D.line = mix(D.bg, '#FFFFFF', 0.16);
+    D.fill = ensure(a, D.bg, 3, '#FFFFFF');
+    D.text = ensure(a, D.surface, 4.5, '#FFFFFF');
+    D.on = onColor(D.fill);
+    return { cl: L, cd: D };
+  }
+  function applyColor() {
+    var r = document.documentElement;
+    if (state.color === 'teal') r.removeAttribute('data-color'); else r.setAttribute('data-color', state.color);
+    var pal = customPalette();
+    ['cl', 'cd'].forEach(function (p) {
+      var x = pal[p];
+      r.style.setProperty('--' + p + '-bg', x.bg); r.style.setProperty('--' + p + '-surface', x.surface);
+      r.style.setProperty('--' + p + '-ink', x.ink); r.style.setProperty('--' + p + '-muted', x.muted);
+      r.style.setProperty('--' + p + '-line', x.line); r.style.setProperty('--' + p + '-accent-fill', x.fill);
+      r.style.setProperty('--' + p + '-accent-text', x.text); r.style.setProperty('--' + p + '-on-accent', x.on);
+    });
+    renderColors();
+    var cs = document.querySelector('#colorOpts [data-color="custom"] .sw');
+    if (cs) cs.style.background = 'linear-gradient(135deg, ' + state.customTint + ' 50%, ' + state.customAccent + ' 50%)';
+    $('customBox').hidden = state.color !== 'custom';
+    $('customAccent').value = state.customAccent.toLowerCase();
+    $('customTint').value = state.customTint.toLowerCase();
+  }
+  ['customAccent', 'customTint'].forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      state[id === 'customAccent' ? 'customAccent' : 'customTint'] = hexOr(this.value, state[id === 'customAccent' ? 'customAccent' : 'customTint']);
+      applyColor();
+      saveState();
+    });
+  });
+  $('colorOpts').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-color]') : null;
+    if (!b) return;
+    state.color = b.getAttribute('data-color');
+    applyColor();
+    saveState();
+  });
+
+  /* ---------- background ---------- */
+  var BG_KEY = 'rosary-bg-custom';
+  function readCustom() { try { return localStorage.getItem(BG_KEY) || ''; } catch (e) { return ''; } }
+  function bgUrl() {
+    if (state.bg === 'pearl') return 'bg-pearl-rosary.jpg';
+    if (state.bg === 'custom') { var c = readCustom(); if (c) return c; }
+    return '';
+  }
+  function applyBackground() {
+    var u = bgUrl();
+    var img = $('bgImg');
+    img.style.backgroundImage = u ? 'url("' + u + '")' : 'none';
+    img.style.backgroundPosition = state.bg === 'pearl' ? 'center bottom' : '';
+    document.body.classList.toggle('has-bg', !!u);
+    document.documentElement.style.setProperty('--scrim', String(state.scrim / 100));
+    var cust = readCustom();
+    $('customThumb').style.backgroundImage = cust ? 'url("' + cust + '")' : 'none';
+    $('customThumb').textContent = cust ? '' : '+';
+    $('bgRemove').hidden = !cust;
+    $('scrim').value = state.scrim;
+    $('scrimOut').textContent = state.scrim + '%';
+    Array.prototype.forEach.call(document.querySelectorAll('#bgOpts [data-bg]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-bg') === state.bg));
+    });
+  }
+  function bgMsg(t) { $('bgStatus').textContent = t; }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('#bgOpts [data-bg], #bgJump, #bgRemove') : null;
+    if (!t) return;
+    if (t.id === 'bgJump') { $('colorCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (t.id === 'bgRemove') {
+      try { localStorage.removeItem(BG_KEY); } catch (er) {}
+      if (state.bg === 'custom') state.bg = 'plain';
+      applyBackground(); saveState(); bgMsg('Your photo was removed.'); return;
+    }
+    var v = t.getAttribute('data-bg');
+    if (v === 'custom' && !readCustom()) { bgMsg('Choose a photo first.'); $('bgFile').click(); return; }
+    state.bg = v; applyBackground(); saveState(); bgMsg('');
+  });
+  $('scrim').addEventListener('input', function () {
+    state.scrim = num(this.value, 0, 90, 15);
+    applyBackground();
+    saveState();
+  });
+  $('bgFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var im = new Image();
+    im.onload = function () {
+      var max = 1280, r = Math.min(1, max / Math.max(im.width, im.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * r); cv.height = Math.round(im.height * r);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      var data = cv.toDataURL('image/jpeg', 0.82);
+      try { localStorage.setItem(BG_KEY, data); }
+      catch (er) { bgMsg('This photo could not be saved on this device. Try a smaller one.'); return; }
+      state.bg = 'custom'; applyBackground(); saveState();
+      bgMsg('Photo set. It stays on this device only.');
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); bgMsg('That file could not be read as a picture.'); };
+    im.src = url;
+  });
+
+  async function init() {
+    selLabel = defaultLabel();
+    applyColor();
+    applyBackground();
+    renderChips();
+    renderBeads();
+    renderLibrary();
+    renderLog();
+    var db = null, uid = null;
+    try {
+      var cl = window.claude;
+      if (cl && cl.use) {
+        var r = await Promise.all([cl.use('db'), cl.use('user')]);
+        db = r[0];
+        uid = r[1] ? await r[1].id() : null;
+      }
+    } catch (e) { db = null; }
+    if (db && uid) {
+      try { col = db.collection('data/users/' + uid); subscribe(); } catch (e) { col = null; }
+    }
+    if (!col) {
+      localLoad();
+      setSync('local');
+      renderBeads();
+      renderLog();
+    }
+  }
+  init();
+})();
+</script>
+
+</body></html>
